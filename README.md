@@ -1,131 +1,149 @@
-# 쏭 (Song) — 퍼스널 브랜딩 웹사이트
+# 🥗 NutriVision AI
 
-> 재무·회계 26년 × AI 자동화 솔루션 빌더  
-> 회계·인사 실무자를 위한 현장 밀착 자동화 설계
+> 음식 사진 한 장으로 영양소·칼로리를 분석하고, BMR/TDEE 계산부터 다이어트 플래너·맞춤 운동 추천까지 제공하는 AI 기반 웹 애플리케이션
 
----
-
-## 프로젝트 개요
-
-이 저장소는 퍼스널 브랜딩 전략을 바탕으로 제작된 GitHub Pages 정적 웹사이트입니다.  
-별도 프레임워크 없이 HTML · CSS · JavaScript 단일 파일로 구성되어 있습니다.
-
-**배포 주소:** `https://<username>.github.io/<repo-name>`
+![Version](https://img.shields.io/badge/version-1.1.0-blue)
+![Stack](https://img.shields.io/badge/stack-HTML%20%7C%20CSS%20%7C%20JavaScript-orange)
+![API](https://img.shields.io/badge/API-Claude%20Vision-purple)
+![License](https://img.shields.io/badge/license-MIT-green)
 
 ---
 
-## 브랜드 포지셔닝
+## 📌 주요 기능
 
-| 항목 | 내용 |
+| 기능 | 설명 |
 |------|------|
-| 핵심 포지셔닝 | 재무·인사 현장 26년 × AI 자동화 실무 설계자 |
-| 1차 타깃 | 회계·인사 실무자 (공감대 중심) |
-| 2차 타깃 | 중소기업 경영자·관리자 (가치 제안 중심) |
-| 브랜드 보이스 | 약간 캐주얼한 실무 전문가 동료 톤 · 능동형 · 현장감 |
-| 차별점 | 무엇을 자동화해야 하는지 아는 현장 경험 |
+| 📸 **음식 사진 분석** | 사진 업로드(드래그&드롭)만으로 음식명·칼로리·영양소 즉시 분석 |
+| 🔬 **미량 영양소 추정** | 칼슘·철분·비타민D·오메가3·엽산 등 1일 권장량 대비 표시 |
+| 🔥 **BMR / TDEE 계산** | Mifflin-St Jeor 공식 적용, 활동 수준별 유지 칼로리 도출 |
+| 🎯 **다이어트 플래너** | 감량 목표·기간 입력 후 일일 칼로리 적자 자동 계산 (식이 60% · 운동 40%) |
+| 🏃 **운동 추천** | 체중 보정된 종목별 소모 칼로리 및 필요 운동 시간 제안 |
+| ⚠️ **안전 감량 경고** | 주당 0.5kg 초과 시 경고, 1.0kg 초과 시 계획 재설정 권고 |
+| 🥗 **맞춤 식단 생성** | 부족 영양소 + 목표 칼로리 기반 하루 식단 자동 생성 |
+| 💾 **분석 이력 저장** | localStorage 기반 날짜별 칼로리·영양소 기록 관리 |
 
 ---
 
-## 페이지 구성
+## 🖥️ 데모
 
-| 섹션 | 내용 |
-|------|------|
-| Hero | 헤드라인 · 핵심 태그 · 4개 지표 카드 (26년 / 3개 산업 / 월 10h+ / 독서동아리 10년) |
-| About | 브랜드 스토리 · 연결하고 싶은 분 · 커리어 여정 |
-| What I Do | 반복업무 AI 전환 · 현장 검증 적용 · 실무자 공유 커뮤니티 |
-| Cases | Before/After 자동화 사례 3건 (급여명세서 · 경비정산 · 공문서) |
-| Content | LinkedIn 시리즈 3편 + 브런치 롱폼 1편 목록 |
-| Brand Voice | 쓰는 표현 vs 피하는 표현 |
-| Contact | LinkedIn · 브런치 연결 CTA |
+**Live Demo** → [curvy-smart-plate-scan.base44.app](https://curvy-smart-plate-scan.base44.app)
 
 ---
 
-## 기술 스택
+## 🛠️ 기술 스택
 
-- **HTML5** — 시맨틱 마크업, 단일 파일 구조
-- **CSS3** — CSS 변수 기반 Anthropic Light Theme, 반응형 그리드
-- **JavaScript (Vanilla)** — 스무스 스크롤, 스크롤 기반 네비게이션 활성화
-- **Google Fonts** — Noto Sans KR · Inter
+- **Frontend** — HTML5 · CSS3 · Vanilla JavaScript (ES2022+)
+- **API** — Anthropic Claude Vision (claude-sonnet-4-6)
+- **이미지 처리** — FileReader API (base64 인코딩)
+- **저장소** — localStorage
+- **외부 의존성** — 없음 (단일 HTML 파일)
 
 ---
 
-## 로컬 실행
+## 🚀 로컬 실행 방법
 
-별도 설치 없이 `index.html`을 브라우저에서 바로 열 수 있습니다.
+### 1. 저장소 클론
 
 ```bash
-# 간단한 로컬 서버가 필요한 경우
-python -m http.server 8000
-# 또는
+git clone https://github.com/YOUR_USERNAME/nutrivision-ai.git
+cd nutrivision-ai
+```
+
+### 2. API 키 설정
+
+`config.js` 파일을 열고 API 키를 입력합니다.
+
+```js
+const CONFIG = {
+  ANTHROPIC_API_KEY: 'sk-ant-xxxxxxxxxxxxxxxx',
+  MODEL: 'claude-sonnet-4-6',
+  PROVIDER: 'anthropic'
+};
+```
+
+> API 키 발급: https://console.anthropic.com
+
+### 3. 로컬 서버 실행
+
+index.html을 직접 열면 CORS 오류가 발생합니다. 반드시 로컬 서버를 통해 실행하세요.
+
+```bash
+# Python 3
+python -m http.server 8080
+
+# Node.js
 npx serve .
 ```
 
----
+### 4. 브라우저 접속
 
-## GitHub Pages 배포
-
-1. 이 저장소를 GitHub에 Push합니다
-2. **Settings → Pages → Branch: main / (root)** 선택 후 Save
-3. 몇 분 후 `https://<username>.github.io/<repo-name>` 에서 확인
-
----
-
-## 배포 전 수정 사항
-
-`index.html` 내 아래 두 링크를 실제 주소로 교체해 주세요.
-
-```html
-<!-- LinkedIn -->
-<a href="https://www.linkedin.com/in/여기에-아이디">
-
-<!-- 브런치 -->
-<a href="https://brunch.co.kr/@여기에-아이디">
+```
+http://localhost:8080
 ```
 
 ---
 
-## 콘텐츠 전략 (3개월)
-
-| 월차 | 주차 | 채널 | 콘텐츠 |
-|------|------|------|--------|
-| 1 | 1주 | LinkedIn | 프로필 헤드라인 교체 + 소개글 개편 |
-| 1 | 2주 | LinkedIn | "26년차가 AI 써보니" 1편 |
-| 1 | 3주 | LinkedIn | Before/After 자동화 사례 |
-| 1 | 4주 | 브런치 | 회계 실무자를 위한 AI 자동화 입문 |
-| 2 | 1주 | LinkedIn | 독서동아리와 AI의 공통점 |
-| 2 | 2주 | LinkedIn | 포트폴리오 케이스 1 공개 |
-| 2 | 3주 | 브런치 | 실무자가 AI 프롬프트 잘 쓰는 법 |
-| 2 | 4주 | LinkedIn | Q&A: "이런 업무도 자동화 되나요?" |
-| 3 | 1주 | LinkedIn | 독서동아리 10년 운영 노하우 |
-| 3 | 2주 | LinkedIn | 포트폴리오 케이스 2 공개 |
-| 3 | 3주 | 브런치 | 40대에 AI를 배우며 깨달은 것들 |
-| 3 | 4주 | LinkedIn | 3개월 브랜딩 실험 회고 |
-
----
-
-## 즉시 실행 체크리스트
-
-- [ ] LinkedIn 헤드라인 교체
-- [ ] LinkedIn 소개글(About) 업데이트
-- [ ] `index.html` 내 LinkedIn · 브런치 URL 교체
-- [ ] GitHub Pages 배포 확인
-- [ ] 자동화 사례 1개 선정 → 케이스 스터디 문서화
-- [ ] 브런치 채널 개설
-- [ ] 첫 LinkedIn 포스팅 발행 (시리즈 1편)
-- [ ] EA 자격증 정확한 명칭 확인 후 프로필 반영
-- [ ] 독서동아리 멤버 수·형식 정리하여 소개에 추가
-
----
-
-## 해시태그
+## 📁 프로젝트 구조
 
 ```
-#회계자동화 #AI실무 #경영관리 #HR자동화 #업무효율화
-#ChatGPT실무 #Claude활용 #급여자동화
-#40대전환 #퍼스널브랜딩 #커리어개발
+nutrivision-ai/
+├── index.html      # 전체 앱 (단일 파일)
+├── config.js       # API 키 설정 (⚠️ .gitignore 필수)
+├── .gitignore      # config.js 제외 설정
+└── README.md
 ```
 
 ---
 
-*최종 업데이트: 2026년 6월*  
-*재무·회계 26년 × AI 자동화, 현장을 아는 사람이 설계합니다.*
+## ⚙️ 칼로리 계산 로직
+
+### BMR — Mifflin-St Jeor 공식
+
+```
+여성: (10 x 체중kg) + (6.25 x 키cm) - (5 x 나이) - 161
+남성: (10 x 체중kg) + (6.25 x 키cm) - (5 x 나이) + 5
+```
+
+### TDEE — 활동 수준별 계수
+
+| 활동 수준 | 계수 |
+|-----------|------|
+| 거의 활동 없음 | x 1.2 |
+| 가벼운 활동 (주 1~3회) | x 1.375 |
+| 보통 활동 (주 3~5회) | x 1.55 |
+| 활동적 (주 6~7회) | x 1.725 |
+| 매우 활동적 | x 1.9 |
+
+### 다이어트 칼로리 적자 분배
+
+```
+일일 적자 = (주당 목표 감량kg x 7,700) / 7
+식이 감소  = 적자 x 60%
+운동 소모  = 적자 x 40%
+```
+
+---
+
+## ⚠️ 보안 주의사항
+
+- `config.js`는 반드시 `.gitignore`에 추가하여 API 키가 GitHub에 노출되지 않도록 합니다.
+- 이 앱은 로컬/개인용 목적으로 설계되었습니다.
+- 실제 서비스 배포 시 백엔드 프록시 서버를 통해 API 키를 관리해야 합니다.
+
+```
+# .gitignore
+config.js
+```
+
+---
+
+## 📋 면책 고지
+
+본 앱의 영양소 분석 결과는 AI 기반 참고용 추정치이며, 의학적 진단이나 처방을 대체하지 않습니다.
+정확한 영양 정보는 전문 의료인 또는 영양사와 상담하시기 바랍니다.
+
+---
+
+## 📄 라이선스
+
+MIT License 2026

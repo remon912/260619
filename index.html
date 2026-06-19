@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NutriVision AI v1.1 — 음식 사진 영양 분석</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg2: #1a1d27;
+    --bg3: #22263a;
+    --border: #2e3350;
+    --accent: #4f8ef7;
+    --accent2: #7c3aed;
+    --green: #22c55e;
+    --yellow: #eab308;
+    --red: #ef4444;
+    --text: #e8eaf0;
+    --text2: #9ca3c0;
+    --card: #1e2235;
+    --radius: 12px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo { font-size: 1.2rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .logo span { color: var(--accent); }
+  .version-badge {
+    font-size: 0.65rem;
+    background: var(--accent2);
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-left: 6px;
+    font-weight: 600;
+  }
+  .nav-tabs { display: flex; gap: 4px; }
+  .nav-tab {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-tab:hover, .nav-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── Layout ── */
+  .container { max-width: 1100px; margin: 0 auto; padding: 28px 20px; }
+  .disclaimer {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    font-size: 0.8rem;
+    color: #fca5a5;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── Section ── */
+  .section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+  .section-title {
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+  }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Upload Area ── */
+  .upload-area {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg2);
+    position: relative;
+  }
+  .upload-area:hover, .upload-area.dragover {
+    border-color: var(--accent);
+    background: rgba(79,142,247,0.07);
+  }
+  .upload-area input[type="file"] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 3rem; margin-bottom: 10px; }
+  .upload-text { color: var(--text2); font-size: 0.9rem; }
+  .upload-hint { font-size: 0.78rem; color: var(--text2); margin-top: 6px; }
+  #preview-img {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 10px;
+    margin-top: 14px;
+    display: none;
+    object-fit: cover;
+  }
+
+  /* ── Form ── */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 0.8rem; color: var(--text2); font-weight: 600; }
+  .form-group input, .form-group select {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--accent); }
+  .form-group select option { background: var(--bg2); }
+  .gender-toggle { display: flex; gap: 8px; }
+  .gender-btn {
+    flex: 1;
+    padding: 9px;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--text2);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .gender-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #3b7de8; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-success:hover { opacity: 0.88; }
+  .btn-purple { background: var(--accent2); color: #fff; }
+  .btn-purple:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* ── Result Cards ── */
+  .metric-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 600px) { .metric-cards { grid-template-columns: 1fr; } }
+  .metric-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    text-align: center;
+  }
+  .metric-card .m-label { font-size: 0.75rem; color: var(--text2); margin-bottom: 6px; }
+  .metric-card .m-value { font-size: 1.7rem; font-weight: 700; color: var(--accent); }
+  .metric-card .m-sub { font-size: 0.75rem; color: var(--text2); margin-top: 4px; }
+  .metric-card.green .m-value { color: var(--green); }
+  .metric-card.purple .m-value { color: #a78bfa; }
+
+  /* ── Nutrient Bar ── */
+  .nutrient-row { margin-bottom: 12px; }
+  .nutrient-header { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 5px; }
+  .nutrient-name { color: var(--text2); }
+  .nutrient-val { color: var(--text); font-weight: 600; }
+  .bar-bg { background: var(--bg3); border-radius: 20px; height: 8px; overflow: hidden; }
+  .bar-fill {
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.8s ease;
+  }
+  .bar-fill.ok { background: linear-gradient(90deg, var(--green), #16a34a); }
+  .bar-fill.warn { background: linear-gradient(90deg, var(--yellow), #ca8a04); }
+  .bar-fill.low { background: linear-gradient(90deg, var(--red), #dc2626); }
+
+  /* ── Tags ── */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    margin: 3px;
+  }
+  .tag-red { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .tag-green { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.3); }
+  .tag-yellow { background: rgba(234,179,8,0.15); color: #fde68a; border: 1px solid rgba(234,179,8,0.3); }
+
+  /* ── Warning banners ── */
+  .warning-banner {
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin: 14px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .warning-yellow { background: rgba(234,179,8,0.12); border: 1px solid rgba(234,179,8,0.35); color: #fde68a; }
+  .warning-red { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; }
+
+  /* ── Exercise cards ── */
+  .exercise-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  @media (max-width: 600px) { .exercise-cards { grid-template-columns: 1fr 1fr; } }
+  .exercise-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .exercise-card:hover { border-color: var(--accent); }
+  .ex-icon { font-size: 2rem; margin-bottom: 6px; }
+  .ex-name { font-size: 0.82rem; color: var(--text2); margin-bottom: 4px; }
+  .ex-time { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+  .ex-kcal { font-size: 0.75rem; color: var(--text2); margin-top: 2px; }
+
+  /* ── Meal plan ── */
+  .meal-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .meal-label {
+    min-width: 60px;
+    font-size: 0.78rem;
+    color: var(--accent);
+    font-weight: 700;
+    padding-top: 2px;
+  }
+  .meal-text { font-size: 0.88rem; }
+  .meal-kcal { font-size: 0.78rem; color: var(--text2); margin-top: 3px; }
+
+  /* ── Loading ── */
+  .loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 999;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .loading-overlay.show { display: flex; }
+  .spinner {
+    width: 52px; height: 52px;
+    border: 4px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { color: var(--text); font-size: 1rem; font-weight: 600; }
+
+  /* ── Confidence badge ── */
+  .confidence { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+  .confidence-high { background: rgba(34,197,94,0.2); color: var(--green); }
+  .confidence-medium { background: rgba(234,179,8,0.2); color: var(--yellow); }
+  .confidence-low { background: rgba(239,68,68,0.2); color: var(--red); }
+
+  /* ── History ── */
+  .history-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .history-item .h-name { font-size: 0.9rem; font-weight: 600; }
+  .history-item .h-date { font-size: 0.75rem; color: var(--text2); }
+  .history-item .h-kcal { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+
+  /* ── Charts ── */
+  .chart-container { position: relative; }
+  canvas { width: 100% !important; }
+
+  /* ── Tabs ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── Misc ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+  .text-sm { font-size: 0.82rem; color: var(--text2); }
+  .hidden { display: none !important; }
+  .food-info-row {
+    display: flex; align-items: center; gap: 14px; margin-bottom: 16px;
+    padding: 14px; background: var(--bg2); border-radius: 10px; border: 1px solid var(--border);
+  }
+  .food-info-row .dish-name { font-size: 1.2rem; font-weight: 700; }
+  .food-info-row .dish-cal { font-size: 1rem; color: var(--accent); margin-left: auto; font-weight: 700; }
+  .macro-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+  @media(max-width:550px){ .macro-grid { grid-template-columns: 1fr 1fr; } }
+  .macro-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px; text-align: center;
+  }
+  .macro-card .mc-val { font-size: 1.2rem; font-weight: 700; }
+  .macro-card .mc-label { font-size: 0.72rem; color: var(--text2); margin-top: 2px; }
+  .section-hidden { display: none; }
+  .daily-summary {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px 18px; margin-top: 10px;
+  }
+  .ds-label { font-size: 0.8rem; color: var(--text2); }
+  .ds-value { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">AI가 분석 중입니다...</div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">🥗 <span>NutriVision</span> AI <span class="version-badge">v1.1</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchPage('analysis')">📸 분석</button>
+    <button class="nav-tab" onclick="switchPage('planner')">🎯 플래너</button>
+    <button class="nav-tab" onclick="switchPage('history')">📋 이력</button>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- Disclaimer -->
+  <div class="disclaimer">
+    ⚠️ 본 앱의 영양소 분석 결과는 AI 기반 참고용 추정치이며, 의학적 진단이나 처방을 대체하지 않습니다.
+  </div>
+
+  <!-- ───────────────── PAGE: ANALYSIS ───────────────── -->
+  <div class="page active" id="page-analysis">
+
+    <div class="two-col">
+      <!-- Upload Section -->
+      <div class="section">
+        <div class="section-title">📸 음식 사진 업로드</div>
+        <div class="upload-area" id="upload-area">
+          <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp">
+          <div class="upload-icon">🍽️</div>
+          <div class="upload-text">클릭하거나 사진을 드래그&드롭</div>
+          <div class="upload-hint">JPG · PNG · WEBP · 최대 5MB</div>
+        </div>
+        <img id="preview-img" alt="미리보기">
+        <div class="btn-row">
+          <button class="btn btn-primary" id="analyze-btn" onclick="analyzeFood()" disabled>
+            🔍 음식 분석하기
+          </button>
+          <button class="btn btn-success" id="meal-btn" onclick="generateMealPlan()" disabled>
+            🥗 식단 생성
+          </button>
+        </div>
+      </div>
+
+      <!-- Profile Section -->
+      <div class="section">
+        <div class="section-title">👤 신체 정보 입력</div>
+        <div style="margin-bottom:12px;">
+          <label class="form-group" style="margin-bottom:5px;"><span style="font-size:0.8rem;color:var(--text2);font-weight:600;">성별</span></label>
+          <div class="gender-toggle">
+            <div class="gender-btn active" id="btn-female" onclick="setGender('female')">👩 여성</div>
+            <div class="gender-btn" id="btn-male" onclick="setGender('male')">👨 남성</div>
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>나이 (세)</label>
+            <input type="number" id="age" value="35" min="10" max="100">
+          </div>
+          <div class="form-group">
+            <label>키 (cm)</label>
+            <input type="number" id="height" value="165" min="100" max="220">
+          </div>
+          <div class="form-group">
+            <label>체중 (kg)</label>
+            <input type="number" id="weight" value="60" min="30" max="200">
+          </div>
+          <div class="form-group">
+            <label>활동 수준</label>
+            <select id="activity">
+              <option value="sedentary">거의 활동 없음 (사무직)</option>
+              <option value="light">가벼운 활동 (주 1~3회)</option>
+              <option value="moderate" selected>보통 활동 (주 3~5회)</option>
+              <option value="active">활동적 (주 6~7회)</option>
+              <option value="very_active">매우 활동적 (하루 2회)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calcCalories()">🔥 칼로리 계산</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- BMR/TDEE Results -->
+    <div class="section section-hidden" id="calorie-result">
+      <div class="section-title">📊 하루 필요 칼로리</div>
+      <div class="metric-cards">
+        <div class="metric-card">
+          <div class="m-label">🔥 BMR — 기초대사량</div>
+          <div class="m-value" id="bmr-val">—</div>
+          <div class="m-sub">kcal / 일</div>
+        </div>
+        <div class="metric-card green">
+          <div class="m-label">⚡ TDEE — 유지 칼로리</div>
+          <div class="m-value" id="tdee-val">—</div>
+          <div class="m-sub">kcal / 일</div>
+        </div>
+        <div class="metric-card purple">
+          <div class="m-label">🎯 목표 칼로리</div>
+          <div class="m-value" id="target-val">—</div>
+          <div class="m-sub">kcal / 일</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Analysis Result -->
+    <div class="section section-hidden" id="analysis-result">
+      <div class="section-title">📊 음식 분석 결과</div>
+      <div class="food-info-row">
+        <div>
+          <div class="dish-name" id="dish-name">—</div>
+          <div class="text-sm" id="serving-size">—</div>
+        </div>
+        <div class="dish-cal"><span id="dish-cal">—</span> kcal</div>
+        <div><span class="confidence" id="confidence-badge"></span></div>
+      </div>
+
+      <!-- Macro Cards -->
+      <div class="macro-grid">
+        <div class="macro-card">
+          <div class="mc-val" id="m-protein" style="color:#60a5fa;">—</div>
+          <div class="mc-label">단백질 (g)</div>
+        </div>
+        <div class="macro-card">
+          <div class="mc-val" id="m-carbs" style="color:#f97316;">—</div>
+          <div class="mc-label">탄수화물 (g)</div>
+        </div>
+        <div class="macro-card">
+          <div class="mc-val" id="m-fat" style="color:#facc15;">—</div>
+          <div class="mc-label">지방 (g)</div>
+        </div>
+        <div class="macro-card">
+          <div class="mc-val" id="m-fiber" style="color:#4ade80;">—</div>
+          <div class="mc-label">식이섬유 (g)</div>
+        </div>
+      </div>
+
+      <!-- Micro Nutrients -->
+      <div class="section-title" style="font-size:0.88rem; margin-bottom:12px;">🔬 미량 영양소 (1일 권장량 대비)</div>
+      <div id="nutrient-bars"></div>
+
+      <!-- Deficient -->
+      <div id="deficient-area" class="hidden">
+        <hr class="divider">
+        <div style="margin-bottom:6px; font-size:0.85rem; font-weight:700;">⚠️ 부족한 영양소</div>
+        <div id="deficient-tags"></div>
+      </div>
+    </div>
+
+    <!-- Meal Plan -->
+    <div class="section section-hidden" id="meal-plan-section">
+      <div class="section-title">🥗 오늘의 맞춤 식단</div>
+      <div id="meal-plan-content"></div>
+      <div class="daily-summary">
+        <div>
+          <div class="ds-label">오늘 총 칼로리</div>
+          <div class="ds-value" id="daily-total">—</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="ds-label">목표 대비</div>
+          <div class="ds-value" id="daily-diff">—</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="saveToHistory()">💾 이력 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ───────────────── PAGE: PLANNER ───────────────── -->
+  <div class="page" id="page-planner">
+    <div class="section">
+      <div class="section-title">🎯 다이어트 목표 설정</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>감량 목표 (kg)</label>
+          <input type="number" id="goal-kg" value="5" min="0.5" max="50" step="0.5">
+        </div>
+        <div class="form-group">
+          <label>목표 기간 (주)</label>
+          <input type="number" id="goal-weeks" value="10" min="1" max="104">
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-purple" onclick="generateDietPlan()">📋 계획 생성</button>
+      </div>
+    </div>
+
+    <div class="section section-hidden" id="diet-plan-result">
+      <div class="section-title">📉 주간 감량 계획</div>
+      <div id="safety-warning-area"></div>
+      <div class="metric-cards" style="margin-bottom:16px;">
+        <div class="metric-card">
+          <div class="m-label">주당 감량</div>
+          <div class="m-value" id="weekly-loss">—</div>
+          <div class="m-sub">kg / 주</div>
+        </div>
+        <div class="metric-card green">
+          <div class="m-label">일일 칼로리 적자</div>
+          <div class="m-value" id="daily-deficit">—</div>
+          <div class="m-sub">kcal / 일</div>
+        </div>
+        <div class="metric-card purple">
+          <div class="m-label">목표 섭취 칼로리</div>
+          <div class="m-value" id="plan-target-cal">—</div>
+          <div class="m-sub">kcal / 일</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:20px;">
+        <div class="metric-card" style="flex:1; min-width:160px;">
+          <div class="m-label">🍽️ 식이 감소</div>
+          <div class="m-value" id="diet-cut">—</div>
+          <div class="m-sub">kcal 감소 (60%)</div>
+        </div>
+        <div class="metric-card" style="flex:1; min-width:160px;">
+          <div class="m-label">🏃 운동 소모</div>
+          <div class="m-value" id="exercise-burn">—</div>
+          <div class="m-sub">kcal 소모 (40%)</div>
+        </div>
+      </div>
+
+      <div class="section-title" style="font-size:0.9rem;">🏃 목표 운동량 추천</div>
+      <div class="exercise-cards" id="exercise-cards"></div>
+    </div>
+  </div>
+
+  <!-- ───────────────── PAGE: HISTORY ───────────────── -->
+  <div class="page" id="page-history">
+    <div class="section">
+      <div class="section-title">📋 분석 이력</div>
+      <div id="history-list">
+        <div class="text-sm" style="text-align:center; padding:30px; color:var(--text2);">저장된 분석 이력이 없습니다.</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="clearHistory()" style="background:var(--red);">🗑️ 이력 초기화</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Load config -->
+<script src="config.js" onerror="console.warn('config.js를 찾을 수 없습니다. API 키를 직접 입력해 주세요.')"></script>
+<script>
+// ──────────────────────────────────────────────
+// CONSTANTS
+// ──────────────────────────────────────────────
+const ACTIVITY_FACTORS = {
+  sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very_active: 1.9
+};
+
+// 1일 영양소 권장 섭취량 (성인 기준)
+const RDA = {
+  calcium: 800,    // mg
+  iron: 14,        // mg (여성 기준)
+  vitaminD: 15,    // µg
+  omega3: 1.6,     // g
+  folate: 400      // µg
+};
+
+const NUTRIENT_LABELS = {
+  calcium: '칼슘 (mg)', iron: '철분 (mg)',
+  vitaminD: '비타민 D (µg)', omega3: '오메가-3 (g)', folate: '엽산 (µg)'
+};
+
+const EXERCISE_DB = [
+  { name: '빠른 걷기', icon: '🚶', kcalPerMin: 4.0, intensity: 'low' },
+  { name: '조깅',      icon: '🏃', kcalPerMin: 7.5, intensity: 'mid' },
+  { name: '자전거',    icon: '🚴', kcalPerMin: 5.5, intensity: 'mid' },
+  { name: '수영',      icon: '🏊', kcalPerMin: 6.5, intensity: 'mid' },
+  { name: '줄넘기',    icon: '⛹️', kcalPerMin: 9.0, intensity: 'high' },
+  { name: '근력운동',  icon: '🏋️', kcalPerMin: 5.0, intensity: 'mid' }
+];
+
+const MIN_CALORIES = { female: 1200, male: 1500 };
+
+// ──────────────────────────────────────────────
+// STATE
+// ──────────────────────────────────────────────
+let state = {
+  gender: 'female',
+  imageBase64: null,
+  imageType: 'image/jpeg',
+  analysisResult: null,
+  bmr: null,
+  tdee: null,
+  targetCalories: null,
+  dietPlan: null
+};
+
+// ──────────────────────────────────────────────
+// NAVIGATION
+// ──────────────────────────────────────────────
+function switchPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'history') renderHistory();
+}
+
+// ──────────────────────────────────────────────
+// GENDER TOGGLE
+// ──────────────────────────────────────────────
+function setGender(g) {
+  state.gender = g;
+  document.getElementById('btn-female').classList.toggle('active', g === 'female');
+  document.getElementById('btn-male').classList.toggle('active', g === 'male');
+}
+
+// ──────────────────────────────────────────────
+// IMAGE UPLOAD
+// ──────────────────────────────────────────────
+const uploadArea = document.getElementById('upload-area');
+const fileInput  = document.getElementById('file-input');
+const previewImg = document.getElementById('preview-img');
+
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+uploadArea.addEventListener('dragover', e => {
+  e.preventDefault();
+  uploadArea.classList.add('dragover');
+});
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('dragover');
+  handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) {
+    alert('파일 크기가 5MB를 초과합니다.');
+    return;
+  }
+  state.imageType = file.type || 'image/jpeg';
+  const reader = new FileReader();
+  reader.onload = e => {
+    const dataUrl = e.target.result;
+    previewImg.src = dataUrl;
+    previewImg.style.display = 'block';
+    // strip data:xxx/xxx;base64, prefix
+    state.imageBase64 = dataUrl.split(',')[1];
+    document.getElementById('analyze-btn').disabled = false;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ──────────────────────────────────────────────
+// BMR / TDEE CALCULATION
+// ──────────────────────────────────────────────
+function calcBMR(gender, age, height, weight) {
+  if (gender === 'female') {
+    return (10 * weight) + (6.25 * height) - (5 * age) - 161;
+  } else {
+    return (10 * weight) + (6.25 * height) - (5 * age) + 5;
+  }
+}
+
+function calcTDEE(bmr, activityLevel) {
+  return Math.round(bmr * ACTIVITY_FACTORS[activityLevel]);
+}
+
+function calcTargetCalories(tdee, dailyDeficit) {
+  return Math.round(tdee - dailyDeficit);
+}
+
+function calcCalories() {
+  const age    = parseInt(document.getElementById('age').value);
+  const height = parseFloat(document.getElementById('height').value);
+  const weight = parseFloat(document.getElementById('weight').value);
+  const activity = document.getElementById('activity').value;
+
+  if (!age || !height || !weight) { alert('신체 정보를 모두 입력해 주세요.'); return; }
+
+  const bmr  = Math.round(calcBMR(state.gender, age, height, weight));
+  const tdee = calcTDEE(bmr, activity);
+  // Default: 0.5 kg/week loss target
+  const dailyDeficit = Math.round((0.5 * 7700) / 7);
+  const target = Math.max(calcTargetCalories(tdee, dailyDeficit), MIN_CALORIES[state.gender]);
+
+  state.bmr = bmr;
+  state.tdee = tdee;
+  state.targetCalories = target;
+
+  document.getElementById('bmr-val').textContent  = bmr.toLocaleString();
+  document.getElementById('tdee-val').textContent  = tdee.toLocaleString();
+  document.getElementById('target-val').textContent = target.toLocaleString();
+
+  document.getElementById('calorie-result').classList.remove('section-hidden');
+  document.getElementById('calorie-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ──────────────────────────────────────────────
+// DIET PLANNER
+// ──────────────────────────────────────────────
+function generateDietPlan() {
+  if (!state.tdee) {
+    // auto-calc from current inputs
+    calcCalories();
+    if (!state.tdee) { alert('먼저 신체 정보를 입력하고 칼로리를 계산해 주세요.'); return; }
+  }
+
+  const totalLossKg = parseFloat(document.getElementById('goal-kg').value);
+  const weeks       = parseInt(document.getElementById('goal-weeks').value);
+
+  if (!totalLossKg || !weeks) { alert('감량 목표와 기간을 입력해 주세요.'); return; }
+
+  const weeklyLoss   = totalLossKg / weeks;
+  const dailyDeficit = (weeklyLoss * 7700) / 7;
+  const dietCut      = Math.round(dailyDeficit * 0.6);
+  const exerciseBurn = Math.round(dailyDeficit * 0.4);
+  let targetCal      = Math.round(state.tdee - dailyDeficit);
+
+  // Safety floor
+  targetCal = Math.max(targetCal, MIN_CALORIES[state.gender]);
+
+  state.dietPlan = { weeklyLoss, dailyDeficit: Math.round(dailyDeficit), targetCal, dietCut, exerciseBurn };
+
+  // Warning
+  const warnEl = document.getElementById('safety-warning-area');
+  warnEl.innerHTML = '';
+  if (weeklyLoss > 1.0) {
+    warnEl.innerHTML = `<div class="warning-banner warning-red">❌ 주당 ${weeklyLoss.toFixed(2)}kg 감량은 위험합니다. 근손실·대사 저하 위험 — 기간을 늘려주세요.</div>`;
+  } else if (weeklyLoss > 0.5) {
+    warnEl.innerHTML = `<div class="warning-banner warning-yellow">⚠️ 주당 ${weeklyLoss.toFixed(2)}kg 감량은 영양 불균형 위험이 있습니다. 전문가 상담을 권장합니다.</div>`;
+  }
+
+  document.getElementById('weekly-loss').textContent   = weeklyLoss.toFixed(2);
+  document.getElementById('daily-deficit').textContent  = Math.round(dailyDeficit).toLocaleString();
+  document.getElementById('plan-target-cal').textContent = targetCal.toLocaleString();
+  document.getElementById('diet-cut').textContent       = dietCut.toLocaleString();
+  document.getElementById('exercise-burn').textContent  = exerciseBurn.toLocaleString();
+
+  // Exercise recommendations
+  const weight = parseFloat(document.getElementById('weight').value) || 60;
+  const cards  = EXERCISE_DB.map(ex => {
+    const adjusted = ex.kcalPerMin * (weight / 60);
+    const mins     = Math.round(exerciseBurn / adjusted);
+    return `<div class="exercise-card">
+      <div class="ex-icon">${ex.icon}</div>
+      <div class="ex-name">${ex.name}</div>
+      <div class="ex-time">${mins}분</div>
+      <div class="ex-kcal">${exerciseBurn} kcal 소모</div>
+    </div>`;
+  }).join('');
+  document.getElementById('exercise-cards').innerHTML = cards;
+
+  document.getElementById('diet-plan-result').classList.remove('section-hidden');
+  document.getElementById('diet-plan-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ──────────────────────────────────────────────
+// LLM API — FOOD ANALYSIS
+// ──────────────────────────────────────────────
+const NUTRITION_PROMPT = `당신은 전문 영양사입니다. 이미지의 음식을 분석하여 아래 JSON 형식으로만 응답하세요. 다른 텍스트는 절대 포함하지 마세요:
+{
+  "dish_name": "음식명",
+  "serving_size": "1인분 기준 (예: 약 250g)",
+  "calories": 숫자(kcal 정수),
+  "nutrients": {
+    "protein": 숫자(g),
+    "fat": 숫자(g),
+    "carbs": 숫자(g),
+    "fiber": 숫자(g),
+    "calcium": 숫자(mg),
+    "iron": 숫자(mg),
+    "vitaminD": 숫자(µg),
+    "omega3": 숫자(g),
+    "folate": 숫자(µg)
+  },
+  "deficient": ["1일 권장량의 30% 미만인 영양소 키 이름"],
+  "confidence": "high 또는 medium 또는 low"
+}`;
+
+async function analyzeFood() {
+  if (!state.imageBase64) { alert('사진을 먼저 업로드해 주세요.'); return; }
+
+  const apiKey = (typeof CONFIG !== 'undefined') ? CONFIG.ANTHROPIC_API_KEY : null;
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+    alert('config.js에 API 키를 입력해 주세요.');
+    return;
+  }
+
+  showLoading('AI가 음식을 분석 중입니다...');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: CONFIG.MODEL || 'claude-sonnet-4-6',
+        max_tokens: 1500,
+        messages: [{
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              source: {
+                type: 'base64',
+                media_type: state.imageType,
+                data: state.imageBase64
+              }
+            },
+            { type: 'text', text: NUTRITION_PROMPT }
+          ]
+        }]
+      })
+    });
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || `API 오류 ${res.status}`);
+    }
+
+    const data = await res.json();
+    const raw  = data.content[0].text.trim();
+    // extract JSON
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('JSON 파싱 오류: ' + raw.substring(0, 200));
+
+    const result = JSON.parse(jsonMatch[0]);
+    state.analysisResult = result;
+    renderAnalysisResult(result);
+    document.getElementById('meal-btn').disabled = false;
+
+  } catch (err) {
+    alert('분석 중 오류가 발생했습니다: ' + err.message);
+    console.error(err);
+  } finally {
+    hideLoading();
+  }
+}
+
+// ──────────────────────────────────────────────
+// RENDER ANALYSIS RESULT
+// ──────────────────────────────────────────────
+function renderAnalysisResult(r) {
+  document.getElementById('dish-name').textContent   = r.dish_name || '알 수 없음';
+  document.getElementById('serving-size').textContent = r.serving_size || '';
+  document.getElementById('dish-cal').textContent    = (r.calories || 0).toLocaleString();
+
+  const badge = document.getElementById('confidence-badge');
+  badge.textContent = { high: '높음', medium: '보통', low: '낮음' }[r.confidence] || r.confidence;
+  badge.className   = `confidence confidence-${r.confidence}`;
+
+  const n = r.nutrients || {};
+  document.getElementById('m-protein').textContent = n.protein ?? '—';
+  document.getElementById('m-carbs').textContent   = n.carbs   ?? '—';
+  document.getElementById('m-fat').textContent     = n.fat     ?? '—';
+  document.getElementById('m-fiber').textContent   = n.fiber   ?? '—';
+
+  // Nutrient bars
+  const barsEl = document.getElementById('nutrient-bars');
+  barsEl.innerHTML = '';
+  const microKeys = ['calcium', 'iron', 'vitaminD', 'omega3', 'folate'];
+  microKeys.forEach(key => {
+    const val  = n[key] ?? 0;
+    const pct  = Math.min(Math.round((val / RDA[key]) * 100), 150);
+    const cls  = pct >= 80 ? 'ok' : pct >= 40 ? 'warn' : 'low';
+    barsEl.innerHTML += `
+      <div class="nutrient-row">
+        <div class="nutrient-header">
+          <span class="nutrient-name">${NUTRIENT_LABELS[key]}</span>
+          <span class="nutrient-val">${val} / ${RDA[key]} (${pct}%)</span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill ${cls}" style="width:${Math.min(pct,100)}%"></div></div>
+      </div>`;
+  });
+
+  // Deficient tags
+  const defArea = document.getElementById('deficient-area');
+  const defTags = document.getElementById('deficient-tags');
+  const defs    = r.deficient || [];
+  if (defs.length > 0) {
+    defTags.innerHTML = defs.map(d =>
+      `<span class="tag tag-red">❌ ${NUTRIENT_LABELS[d] || d}</span>`
+    ).join('');
+    defArea.classList.remove('hidden');
+  } else {
+    defArea.classList.add('hidden');
+  }
+
+  document.getElementById('analysis-result').classList.remove('section-hidden');
+  document.getElementById('analysis-result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+// ──────────────────────────────────────────────
+// LLM API — MEAL PLAN
+// ──────────────────────────────────────────────
+async function generateMealPlan() {
+  if (!state.analysisResult) { alert('먼저 음식을 분석해 주세요.'); return; }
+
+  const apiKey = (typeof CONFIG !== 'undefined') ? CONFIG.ANTHROPIC_API_KEY : null;
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') { alert('config.js에 API 키를 입력해 주세요.'); return; }
+
+  const r      = state.analysisResult;
+  const target = state.targetCalories || state.tdee || 2000;
+  const defs   = (r.deficient || []).map(d => NUTRIENT_LABELS[d] || d).join(', ');
+
+  const prompt = `당신은 전문 영양사입니다. 다음 조건에 맞는 하루 식단을 JSON 형식으로만 작성해 주세요:
+- 오늘 점심: ${r.dish_name} (${r.calories}kcal) — 이미 섭취함
+- 하루 목표 칼로리: ${target} kcal
+- 보충 필요 영양소: ${defs || '없음'}
+
+응답 JSON 형식:
+{
+  "breakfast": { "menu": "메뉴 설명", "kcal": 숫자 },
+  "lunch_add": { "menu": "점심 추가 메뉴 (현재 식사 보완)", "kcal": 숫자 },
+  "dinner": { "menu": "메뉴 설명", "kcal": 숫자 },
+  "snack": { "menu": "간식 메뉴", "kcal": 숫자 },
+  "total_kcal": 숫자
+}`;
+
+  showLoading('맞춤 식단을 생성 중입니다...');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: CONFIG.MODEL || 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) throw new Error(`API 오류 ${res.status}`);
+    const data = await res.json();
+    const raw  = data.content[0].text.trim();
+    const jsonMatch = raw.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('JSON 파싱 오류');
+
+    const plan = JSON.parse(jsonMatch[0]);
+    renderMealPlan(plan);
+
+  } catch (err) {
+    alert('식단 생성 중 오류: ' + err.message);
+    console.error(err);
+  } finally {
+    hideLoading();
+  }
+}
+
+function renderMealPlan(plan) {
+  const r = state.analysisResult;
+  const target = state.targetCalories || state.tdee || 2000;
+  const lunchCal = r ? r.calories : 0;
+
+  const meals = [
+    { label: '🌅 아침', menu: plan.breakfast?.menu, kcal: plan.breakfast?.kcal },
+    { label: '☀️ 점심', menu: `${r?.dish_name || ''}${plan.lunch_add?.menu ? ' + ' + plan.lunch_add.menu : ''}`, kcal: (lunchCal || 0) + (plan.lunch_add?.kcal || 0) },
+    { label: '🌙 저녁', menu: plan.dinner?.menu, kcal: plan.dinner?.kcal },
+    { label: '🍎 간식', menu: plan.snack?.menu, kcal: plan.snack?.kcal }
+  ];
+
+  const totalKcal = meals.reduce((s, m) => s + (m.kcal || 0), 0);
+  const diff = totalKcal - target;
+
+  document.getElementById('meal-plan-content').innerHTML = meals.map(m => `
+    <div class="meal-item">
+      <div class="meal-label">${m.label}</div>
+      <div>
+        <div class="meal-text">${m.menu || '—'}</div>
+        <div class="meal-kcal">${m.kcal ? m.kcal + ' kcal' : ''}</div>
+      </div>
+    </div>
+  `).join('');
+
+  document.getElementById('daily-total').textContent = totalKcal.toLocaleString() + ' kcal';
+  const diffText = diff > 0 ? `+${diff} kcal 초과` : `잔여 ${Math.abs(diff)} kcal`;
+  const diffEl   = document.getElementById('daily-diff');
+  diffEl.textContent = diffText;
+  diffEl.style.color = diff > 200 ? 'var(--red)' : diff < -200 ? 'var(--yellow)' : 'var(--green)';
+
+  document.getElementById('meal-plan-section').classList.remove('section-hidden');
+  document.getElementById('meal-plan-section').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  // Store plan temporarily for saving
+  state.lastMealPlan = { plan, totalKcal, target };
+}
+
+// ──────────────────────────────────────────────
+// HISTORY (localStorage)
+// ──────────────────────────────────────────────
+function saveToHistory() {
+  if (!state.analysisResult) { alert('저장할 분석 결과가 없습니다.'); return; }
+
+  const history = JSON.parse(localStorage.getItem('nutrivision_history') || '[]');
+  history.unshift({
+    date: new Date().toLocaleString('ko-KR'),
+    dish: state.analysisResult.dish_name,
+    calories: state.analysisResult.calories,
+    nutrients: state.analysisResult.nutrients,
+    deficient: state.analysisResult.deficient
+  });
+  // keep max 30 entries
+  if (history.length > 30) history.pop();
+  localStorage.setItem('nutrivision_history', JSON.stringify(history));
+  alert('이력이 저장되었습니다.');
+}
+
+function renderHistory() {
+  const history = JSON.parse(localStorage.getItem('nutrivision_history') || '[]');
+  const el = document.getElementById('history-list');
+  if (history.length === 0) {
+    el.innerHTML = '<div class="text-sm" style="text-align:center;padding:30px;color:var(--text2);">저장된 분석 이력이 없습니다.</div>';
+    return;
+  }
+  el.innerHTML = history.map((h, i) => `
+    <div class="history-item">
+      <div>
+        <div class="h-name">${h.dish}</div>
+        <div class="h-date">${h.date}</div>
+        ${(h.deficient || []).length > 0 ? `<div style="margin-top:4px;">${h.deficient.map(d => `<span class="tag tag-red" style="font-size:0.7rem;">❌ ${NUTRIENT_LABELS[d]||d}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="h-kcal">${(h.calories||0).toLocaleString()} kcal</div>
+    </div>
+  `).join('');
+}
+
+function clearHistory() {
+  if (!confirm('이력을 모두 삭제하시겠습니까?')) return;
+  localStorage.removeItem('nutrivision_history');
+  renderHistory();
+}
+
+// ──────────────────────────────────────────────
+// LOADING
+// ──────────────────────────────────────────────
+function showLoading(msg = '처리 중...') {
+  document.getElementById('loading-text').textContent = msg;
+  document.getElementById('loading').classList.add('show');
+}
+function hideLoading() {
+  document.getElementById('loading').classList.remove('show');
+}
+</script>
+</body>
+</html>
